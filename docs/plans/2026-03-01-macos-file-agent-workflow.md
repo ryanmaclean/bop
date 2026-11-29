@@ -9,7 +9,7 @@ partially-progressed threads:
 - `fsevents-watcher`: dispatcher should react to filesystem events with low idle CPU.
 - `persistent-memory`: agent context should persist across repeated runs.
 
-Repo path has moved to `/Users/studio/bop`; stale `/Users/studio/gtfs` paths
+Repo path has moved to `<repo>`; stale `<old-repo-path>` paths
 must be treated as migration debt.
 
 ## Goal
@@ -71,7 +71,7 @@ Operational rule: launchd restart + orphan reaping should restore progress after
 
 ## Rename Hardening Rules
 
-1. No absolute `/Users/studio/gtfs/...` adapter commands in active provider configs.
+1. No absolute `<old-repo-path>/...` adapter commands in active provider configs.
 2. Prefer repo-relative adapter paths (`adapters/claude.nu`, etc.).
 3. Historical merged/failed cards may keep old paths as immutable audit records.
 4. New docs/examples use `bop` exclusively.
@@ -103,7 +103,7 @@ Phase 4: Memory Injection
 
 ## Verification Checklist
 
-- `rg -n "/Users/studio/gtfs/adapters" .cards/team-*/providers.json` returns no matches.
+- `rg -n "<old-repo-path>/adapters" .cards/team-*/providers.json` returns no matches.
 - URL routing is documented and testable for Stop/Approve.
 - Event source, fallback behavior, and recovery semantics are explicit.
 - Plan provides direct next implementation slices, not abstract principles.

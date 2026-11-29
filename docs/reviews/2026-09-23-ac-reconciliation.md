@@ -53,7 +53,7 @@ Columns: dispatch = `dispatch-state.json`; AC = Auto-Claude kanban state; branch
 | 002 ollama-e2e-adapter-test | completed | done | direct | partial | The result.md fallback fix is in `adapters/ollama.nu`. No evidence of a passing live run (unverifiable-live). |
 | 003 claude-e2e-adapter-test | completed | done | direct | partial | Generic prompt; no passing run recorded. See the claude.nu crash above. |
 | 004 codex-e2e-adapter-test | completed | done | direct | **no** | The "graceful skip without OPENAI_API_KEY" check is never called by the run path, so the script exits 1. |
-| 005 run-merge-gate | completed | done | direct | **no** | Operational spec. `/Users/studio/bop/.cards` still has 10 cards in `done/` plus 1 in each `team-*/done`. |
+| 005 run-merge-gate | completed | done | direct | **no** | Operational spec. `<repo>/.cards` still has 10 cards in `done/` plus 1 in each `team-*/done`. |
 | 006 job-control-retry-kill-logs | completed | done | direct | partial | retry/kill/logs exist (20 tests ok). `paths::find_card` ignores `team-*/`. `logs --follow` never picks up a log file created after it starts. |
 | 007 bop-clean-command | completed | done | direct | partial | Default age is 30d, not the spec's 7d. Orphan detection never checks the PID, so it can delete a running card with no logs yet. |
 | 008 shell-completions | completed | done | direct | yes | bash/zsh/fish generate. |

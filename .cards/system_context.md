@@ -40,8 +40,8 @@ dispatcher (WatchPaths) → qemu-system spawn → dub EFI boot
   → zam reads card via 9P → runs job → exits → card moves state
 ```
 
-- **dub** (`/Users/studio/efi`): UEFI bootloader with TPM attestation
-- **zam** (`/Users/studio/zam`): <5MB unikernel, 9P client, UART output
+- **dub**: UEFI bootloader with TPM attestation
+- **zam**: <5MB unikernel, 9P client, UART output
 - **adapters/*.nu**: host-side stepping stones only — `adapters/qemu.nu` is the target
 - **Card bundle IS the interface**: 9P mounts `.card/` directly into the VM
 - **MICROCLAW**: no extra daemons, no REST APIs, no state servers

@@ -20,12 +20,16 @@
 #   nu dispatch.nu roadmap           # Spawn roadmap agent in Zellij pane
 #   nu dispatch.nu ideate            # Spawn ideation agent in Zellij pane
 
-const PYTHON      = "/Applications/Auto-Claude.app/Contents/Resources/python/bin/python3"
-const SITE_PKGS   = "/Applications/Auto-Claude.app/Contents/Resources/python-site-packages"
-const BACKEND     = "/Applications/Auto-Claude.app/Contents/Resources/backend"
+# Auto-Claude install: set BOP_AUTOCLAUDE_APP to the .app bundle (default: the
+# standard /Applications location). BOP_AUTOCLAUDE_PYTHON, BOP_AUTOCLAUDE_SITE_PKGS
+# and BOP_AUTOCLAUDE_BACKEND override the individual pieces.
+def ac_app [] { $env.BOP_AUTOCLAUDE_APP? | default "/Applications/Auto-Claude.app" }
+def ac_python [] { $env.BOP_AUTOCLAUDE_PYTHON? | default ((ac_app) | path join "Contents" "Resources" "python" "bin" "python3") }
+def ac_site_pkgs [] { $env.BOP_AUTOCLAUDE_SITE_PKGS? | default ((ac_app) | path join "Contents" "Resources" "python-site-packages") }
+def ac_backend [] { $env.BOP_AUTOCLAUDE_BACKEND? | default ((ac_app) | path join "Contents" "Resources" "backend") }
 # Resolve the checkout this script lives in (parse-time const), so a jj
 # workspace / git worktree dispatches and records state in *its own* tree
-# instead of silently writing into /Users/studio/bop.
+# instead of silently writing into some other checkout.
 const PROJECT_DIR = (path self | path dirname)
 const STATE_FILE  = ($PROJECT_DIR | path join ".auto-claude" "dispatch-state.json")
 const LOCK_FILE   = ($PROJECT_DIR | path join ".auto-claude" "dispatch-lock.json")
@@ -79,8 +83,8 @@ def specs [] {
 
     # ── Wave 5: VM-first execution — QEMU adapter (dub + zam) ────────────────
     # Target: every card runs in an isolated VM, not on the host
-    # dub: /Users/studio/efi — UEFI bootloader + TPM attestation
-    # zam: /Users/studio/zam — <5MB unikernel, 9P card reader, UART output
+    # dub: UEFI bootloader + TPM attestation (see adapters/README.md)
+    # zam: <5MB unikernel, 9P card reader, UART output (see adapters/README.md)
     ["013", "QEMU adapter: VM-per-card execution",     5, 4, "direct"],
 
     # ── Wave 6: finish loose ends + bop serve smoke test ────────────────────
@@ -244,7 +248,7 @@ def clear_lock [] {
 # ---------------------------------------------------------------------------
 
 def spec_shell_cmd [spec_id: string, flag: string] {
-  $"PYTHONPATH=($SITE_PKGS) env -u CLAUDECODE ($PYTHON) ($BACKEND)/run.py --spec ($spec_id) --project-dir ($PROJECT_DIR) ($flag) && nu ($PROJECT_DIR)/dispatch.nu mark-done ($spec_id) || nu ($PROJECT_DIR)/dispatch.nu mark-failed ($spec_id)"
+  $"PYTHONPATH=(ac_site_pkgs) env -u CLAUDECODE (ac_python) (ac_backend)/run.py --spec ($spec_id) --project-dir ($PROJECT_DIR) ($flag) && nu ($PROJECT_DIR)/dispatch.nu mark-done ($spec_id) || nu ($PROJECT_DIR)/dispatch.nu mark-failed ($spec_id)"
 }
 
 # Spec 038: spec cost (1-4) -> codex model_reasoning_effort.
@@ -279,7 +283,7 @@ def write_approval [spec_id: string] {
 import sys, json
 from datetime import datetime
 from pathlib import Path
-sys.path.insert\(0, '($BACKEND)'\)
+sys.path.insert\(0, '(ac_backend)'\)
 from review.state import _compute_spec_hash, REVIEW_STATE_FILE
 spec_dir = Path\('($found)'\)
 h = _compute_spec_hash\(spec_dir\)
@@ -287,7 +291,8 @@ state = \{'approved': True, 'approved_by': 'dispatch-operator', 'approved_at': d
 \(spec_dir / REVIEW_STATE_FILE\).write_text\(json.dumps\(state, indent=2\)\)
 print\(f'approved spec_hash=\{h\}'\)
 "
-  with-env {PYTHONPATH: $SITE_PKGS} { ^$PYTHON -c $script }
+  let py = (ac_python)
+  with-env {PYTHONPATH: (ac_site_pkgs)} { ^$py -c $script }
 }
 
 # ---------------------------------------------------------------------------
@@ -650,11 +655,11 @@ def "main test" [] {
 # ---------------------------------------------------------------------------
 
 def roadmap_cmd [] {
-  $"cd ($PROJECT_DIR) && PYTHONPATH=($SITE_PKGS) ($PYTHON) ($BACKEND)/runners/roadmap_runner.py --project ($PROJECT_DIR) --thinking-level high --refresh; exec $env.SHELL"
+  $"cd ($PROJECT_DIR) && PYTHONPATH=(ac_site_pkgs) (ac_python) (ac_backend)/runners/roadmap_runner.py --project ($PROJECT_DIR) --thinking-level high --refresh; exec $env.SHELL"
 }
 
 def ideate_cmd [] {
-  $"cd ($PROJECT_DIR) && PYTHONPATH=($SITE_PKGS) ($PYTHON) ($BACKEND)/runners/ideation_runner.py --project ($PROJECT_DIR) --types code_improvements,documentation_gaps,security_hardening,performance_optimizations,code_quality --thinking-level high --max-ideas 10 --refresh; exec $env.SHELL"
+  $"cd ($PROJECT_DIR) && PYTHONPATH=(ac_site_pkgs) (ac_python) (ac_backend)/runners/ideation_runner.py --project ($PROJECT_DIR) --types code_improvements,documentation_gaps,security_hardening,performance_optimizations,code_quality --thinking-level high --max-ideas 10 --refresh; exec $env.SHELL"
 }
 
 def "main roadmap" [] {

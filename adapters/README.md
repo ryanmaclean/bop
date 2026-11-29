@@ -26,7 +26,7 @@ The `qemu.nu` adapter is the end-state execution model. Instead of running agent
 adapters/qemu.nu <workdir> <prompt_file> <stdout_log> <stderr_log>
   ↓
 qemu-system-x86_64 \
-  -kernel /Users/studio/zam/target/zam.elf \       # zam unikernel
+  -kernel <zam-checkout>/target/zam.elf \       # zam unikernel
   -drive format=raw,file=<dub-efi-image> \         # dub UEFI (future)
   -virtfs local,path=<workdir>,mount_tag=card \    # 9P: card bundle
   -serial file:<stdout_log> \                      # UART → structured output
@@ -71,16 +71,16 @@ The 9P mount is **read-write**: zam can write `output/result.md` and other artif
 
 ### Building zam and dub
 
-**zam** (`/Users/studio/zam`): Minimal (~5MB) unikernel that reads bop cards via 9P.
+**zam** (separate repo, checked out anywhere): Minimal (~5MB) unikernel that reads bop cards via 9P.
 ```bash
-cd /Users/studio/zam
+cd <zam-checkout>
 cargo build --release
 # Produces: target/release/zam (or target/zam.elf)
 ```
 
-**dub** (`/Users/studio/efi`): UEFI bootloader with TPM PCR attestation and A/B rollback.
+**dub** (separate repo, checked out anywhere): UEFI bootloader with TPM PCR attestation and A/B rollback.
 ```bash
-cd /Users/studio/efi
+cd <dub-checkout>
 cargo build --release --target x86_64-unknown-uefi
 # Produces: target/x86_64-unknown-uefi/release/dub.efi
 ```
@@ -214,7 +214,7 @@ dub performs TPM PCR measurements at boot, attestation, and A/B rollback. zam is
 ## References
 
 - **MICROCLAW architecture:** Card bundle IS the IPC (9P mount), UART IS stdout
-- **zam:** `/Users/studio/zam` — <5MB unikernel, Rust, permissive licenses only
-- **dub:** `/Users/studio/efi` — UEFI bootloader, TPM attestation, A/B rollback
+- **zam:** <5MB unikernel, Rust, permissive licenses only
+- **dub:** UEFI bootloader, TPM attestation, A/B rollback
 - **9P:** Plan 9 filesystem protocol for QEMU virtfs mounts
 - **Nushell:** All adapters and scripts are `.nu` (was ZSH/Fish, migrated 2026-03-03)
