@@ -1846,6 +1846,24 @@ pub fn cmd_import(root: &Path, source: &str, immediate: bool) -> anyhow::Result<
 
 // ── meta-set ─────────────────────────────────────────────────────────────────
 
+/// Changes requested by `bop meta set`. Every field defaults to "leave alone".
+#[derive(Debug, Default, Clone)]
+pub struct MetaPatch {
+    pub workflow_mode: Option<String>,
+    pub step_index: Option<u32>,
+    pub clear_workflow_mode: bool,
+    pub clear_step_index: bool,
+    /// Replace the acceptance criteria with exactly these entries.
+    pub acceptance: Vec<String>,
+    /// Append these entries to the acceptance criteria.
+    pub add_acceptance: Vec<String>,
+    pub clear_acceptance: bool,
+    /// Replace the provider chain (comma-separated on the command line).
+    pub provider_chain: Vec<String>,
+    pub clear_provider_chain: bool,
+}
+
+#[cfg(test)]
 pub fn cmd_meta_set(
     root: &Path,
     id: &str,
@@ -1854,19 +1872,86 @@ pub fn cmd_meta_set(
     clear_workflow_mode: bool,
     clear_step_index: bool,
 ) -> anyhow::Result<()> {
+    cmd_meta_patch(
+        root,
+        id,
+        &MetaPatch {
+            workflow_mode: workflow_mode.map(str::to_string),
+            step_index,
+            clear_workflow_mode,
+            clear_step_index,
+            ..Default::default()
+        },
+    )
+}
+
+fn clean_entries(label: &str, entries: &[String]) -> anyhow::Result<Vec<String>> {
+    let mut out = Vec::with_capacity(entries.len());
+    for e in entries {
+        let e = e.trim();
+        if e.is_empty() {
+            anyhow::bail!("{label} entries cannot be empty");
+        }
+        out.push(e.to_string());
+    }
+    Ok(out)
+}
+
+/// Apply a [`MetaPatch`] to a card's meta.json. The write goes through
+/// `write_meta`, so the checksum is recomputed and the file stays valid.
+pub fn cmd_meta_patch(root: &Path, id: &str, patch: &MetaPatch) -> anyhow::Result<()> {
+    let workflow_mode = patch.workflow_mode.as_deref();
+    let step_index = patch.step_index;
+    let (clear_workflow_mode, clear_step_index) =
+        (patch.clear_workflow_mode, patch.clear_step_index);
     if clear_workflow_mode && workflow_mode.is_some() {
         anyhow::bail!("cannot set and clear workflow_mode in the same command");
     }
     if clear_step_index && step_index.is_some() {
         anyhow::bail!("cannot set and clear step_index in the same command");
     }
-    if workflow_mode.is_none() && step_index.is_none() && !clear_workflow_mode && !clear_step_index
+    if patch.clear_acceptance && (!patch.acceptance.is_empty() || !patch.add_acceptance.is_empty())
     {
-        anyhow::bail!("no changes requested; use --workflow-mode/--step-index or clear flags");
+        anyhow::bail!("cannot set and clear acceptance criteria in the same command");
+    }
+    if patch.clear_provider_chain && !patch.provider_chain.is_empty() {
+        anyhow::bail!("cannot set and clear provider_chain in the same command");
+    }
+    if workflow_mode.is_none()
+        && step_index.is_none()
+        && !clear_workflow_mode
+        && !clear_step_index
+        && patch.acceptance.is_empty()
+        && patch.add_acceptance.is_empty()
+        && !patch.clear_acceptance
+        && patch.provider_chain.is_empty()
+        && !patch.clear_provider_chain
+    {
+        anyhow::bail!(
+            "no changes requested; use --workflow-mode/--step-index, --acceptance, \
+             --provider-chain or a clear flag"
+        );
     }
 
     let card = paths::find_card(root, id).with_context(|| format!("card not found: {}", id))?;
     let mut meta = bop_core::read_meta(&card)?;
+
+    if patch.clear_acceptance {
+        meta.acceptance_criteria.clear();
+    }
+    if !patch.acceptance.is_empty() {
+        meta.acceptance_criteria = clean_entries("acceptance", &patch.acceptance)?;
+    }
+    if !patch.add_acceptance.is_empty() {
+        meta.acceptance_criteria
+            .extend(clean_entries("acceptance", &patch.add_acceptance)?);
+    }
+    if patch.clear_provider_chain {
+        meta.provider_chain.clear();
+    }
+    if !patch.provider_chain.is_empty() {
+        meta.provider_chain = clean_entries("provider_chain", &patch.provider_chain)?;
+    }
 
     if clear_workflow_mode {
         meta.workflow_mode = None;
@@ -1891,8 +1976,12 @@ pub fn cmd_meta_set(
 
     write_meta(&card, &meta)?;
     println!(
-        "updated {}: workflow_mode={:?} step_index={:?}",
-        id, meta.workflow_mode, meta.step_index
+        "updated {}: workflow_mode={:?} step_index={:?} acceptance={} provider_chain={:?}",
+        id,
+        meta.workflow_mode,
+        meta.step_index,
+        meta.acceptance_criteria.len(),
+        meta.provider_chain
     );
     Ok(())
 }
