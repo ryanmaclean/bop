@@ -28,7 +28,7 @@ def fail [msg: string] {
 }
 
 # Run an external command, fail loudly with its output when it exits non-zero.
-def must [cmd: string, ...args: string] {
+def --wrapped must [cmd: string, ...args: string] {
   print $"  ($cmd) ($args | str join ' ')"
   let r = (do { ^$cmd ...$args } | complete)
   if $r.exit_code != 0 {
@@ -136,6 +136,11 @@ def main [
     | str replace --all '$ROOT/target/debug/bop' 'bop'
     | save --force ($share | path join "layouts" "bop.kdl")
   must ditto ($root | path join "examples") ($share | path join "examples")
+  # Card thumbnails and Finder icons; bop finds them in <prefix>/share/bop/scripts.
+  mkdir ($share | path join "scripts")
+  for s in ["render_card_thumbnail.swift", "set_card_icon.swift"] {
+    cp ($root | path join "scripts" $s) ($share | path join "scripts" $s)
+  }
   cp ($root | path join "LICENSE") ($share | path join "LICENSE")
   cp ($root | path join "THIRD_PARTY_NOTICES.md") ($share | path join "THIRD_PARTY_NOTICES.md")
   cp ($root | path join "macos" "bop" "Fonts" "OFL.txt") ($share | path join "NotoSansSymbols2-OFL.txt")
@@ -199,7 +204,7 @@ def main [
   must pkgbuild --analyze --root $pkgroot $plist
   # Install the app where we put it, never "relocate" to an older copy elsewhere.
   if not $skip_app {
-    must plutil -replace 0.BundleIsRelocatable -bool false $plist
+    must plutil -replace 0.BundleIsRelocatable -bool "false" $plist
   }
   let pkg = ($out | path join $"($name).pkg")
   rm -f $pkg

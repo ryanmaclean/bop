@@ -70,10 +70,11 @@ jobs:
           test -f "$payload/usr/local/share/bop/plugins/bop-zellij-plugin.wasm"
           test -f "$payload/usr/local/share/bop/layouts/bop.kdl"
           test -d "$payload/usr/local/share/bop/examples"
+          test -f "$payload/usr/local/share/bop/scripts/set_card_icon.swift"
           test -f "$payload/usr/local/share/bop/THIRD_PARTY_NOTICES.md"
           test -d "$payload/Applications/BopDeck.app/Contents/PlugIns/bop.appex"
           lipo -archs "$payload/usr/local/bin/bop" | grep -q arm64
-          "$payload/usr/local/bin/bop" --version
+          "$payload/usr/local/bin/bop" --help >/dev/null
           "$payload/usr/local/bin/zellij" --version
           dmg=$(ls ./*.dmg)
           hdiutil attach "$dmg" -mountpoint "$RUNNER_TEMP/dmg" -nobrowse -readonly
