@@ -401,6 +401,32 @@ pub fn load_dispatch_provider_config(cards_dir: &Path) -> anyhow::Result<Dispatc
     ))
 }
 
+/// Provider chain for a card that does not name one: the configured
+/// `default_provider` first, then the other configured providers. The `mock`
+/// family is only a fallback when the default is itself a mock, so a real
+/// provider never silently rotates to a fake result.
+fn default_chain(pf: &ProvidersFile) -> Vec<String> {
+    let is_mock = |name: &str| name.starts_with("mock");
+    let mut chain: Vec<String> = Vec::new();
+    if let Some(default) = pf
+        .default_provider
+        .as_ref()
+        .filter(|d| pf.providers.contains_key(d.as_str()))
+    {
+        chain.push(default.clone());
+    }
+    let default_is_mock = chain.first().is_some_and(|d| is_mock(d));
+    for name in pf.providers.keys() {
+        if !chain.contains(name) && (default_is_mock || chain.is_empty() || !is_mock(name)) {
+            chain.push(name.clone());
+        }
+    }
+    if chain.is_empty() {
+        chain = vec!["mock".to_string(), "mock2".to_string()];
+    }
+    chain
+}
+
 pub fn select_provider(
     cards_dir: &Path,
     mut meta: Option<&mut Meta>,
@@ -422,11 +448,11 @@ pub fn select_provider(
     let chain: Vec<String> = match meta.as_deref_mut() {
         Some(m) => {
             if m.provider_chain.is_empty() {
-                m.provider_chain = vec!["mock".to_string(), "mock2".to_string()];
+                m.provider_chain = default_chain(&pf);
             }
             m.provider_chain.clone()
         }
-        None => vec!["mock".to_string(), "mock2".to_string()],
+        None => default_chain(&pf),
     };
 
     let quota_snapshots = if cfg.auto_select_provider {
@@ -1995,5 +2021,61 @@ mod tests {
 
         // Reset time for Claude should show a relative duration (e.g. "in 20m" or "in 19m")
         assert!(out.contains("in "), "expected relative reset time");
+    }
+
+    fn providers_with(default: Option<&str>, names: &[&str]) -> ProvidersFile {
+        let mut pf = ProvidersFile {
+            default_provider: default.map(str::to_string),
+            ..Default::default()
+        };
+        for n in names {
+            pf.providers
+                .insert((*n).to_string(), mock_provider("adapters/x.nu"));
+        }
+        pf
+    }
+
+    #[test]
+    fn default_chain_keeps_mock_pair_for_seeded_providers() {
+        let pf = providers_with(Some("mock"), &["mock", "mock2"]);
+        assert_eq!(default_chain(&pf), vec!["mock", "mock2"]);
+    }
+
+    #[test]
+    fn default_chain_uses_configured_default_without_mock_fallback() {
+        let pf = providers_with(Some("ollama"), &["mock", "mock2", "ollama", "claude"]);
+        assert_eq!(default_chain(&pf), vec!["ollama", "claude"]);
+    }
+
+    #[test]
+    fn default_chain_without_usable_default_lists_providers_then_mock_pair() {
+        let pf = providers_with(Some("gone"), &["ollama"]);
+        assert_eq!(default_chain(&pf), vec!["ollama"]);
+        let empty = providers_with(None, &[]);
+        assert_eq!(default_chain(&empty), vec!["mock", "mock2"]);
+    }
+
+    #[test]
+    fn select_provider_with_empty_chain_honours_default_provider() {
+        let td = tempdir().unwrap();
+        let mut pf = providers_with(Some("ollama"), &["ollama"]);
+        pf.providers
+            .insert("mock".to_string(), mock_provider("adapters/mock.nu"));
+        write_providers(td.path(), &pf).unwrap();
+        let mut meta = Meta {
+            id: "c".into(),
+            stage: "implement".into(),
+            ..Default::default()
+        };
+        let sel = select_provider(
+            td.path(),
+            Some(&mut meta),
+            "implement",
+            &manual_select_cfg(),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(sel.name, "ollama");
+        assert_eq!(meta.provider_chain, vec!["ollama"]);
     }
 }

@@ -17,6 +17,7 @@ pub fn ensure_cards_layout(root: &Path) -> anyhow::Result<()> {
         "merged",
         "failed",
         "memory",
+        ".locks",
     ] {
         fs::create_dir_all(root.join(dir))?;
     }
@@ -242,6 +243,7 @@ mod tests {
             "merged",
             "failed",
             "memory",
+            ".locks",
         ] {
             assert!(root.join(dir).is_dir(), "missing dir: {dir}");
         }
