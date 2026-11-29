@@ -28,3 +28,12 @@ jobs:
           nu --version
       - name: make check
         run: make check
+
+  # Licence and ban policy for code that ships. See deny.toml.
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check licenses bans

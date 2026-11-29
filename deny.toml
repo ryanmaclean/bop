@@ -1,53 +1,26 @@
-# cargo-deny configuration
-# Everything not in the allow list is denied by default (cargo-deny >= 0.14).
-# GPL/LGPL/AGPL/MPL/CDDL/BSD-4-Clause are blocked by omission from the
-# allow list and are never added there, even via exception, per fleet
-# licensing policy (see ~/.claude/CLAUDE.md "Licensing").
+# cargo-deny configuration. CI runs `cargo deny check licenses bans`.
+#
+# The allowlist covers code that ships in bop binaries. A dependency whose
+# license is not listed here fails the check; fix it by replacing the
+# dependency, not by adding an exception.
+
+[graph]
+all-features = true
 
 [licenses]
-# Policy set only: MIT, BSD-2/3, Apache-2.0 (+ LLVM exception variant),
-# plus the transitive set the fleet policy documents as pre-approved:
-# ISC, Zlib, Unicode-3.0.
+confidence-threshold = 0.9
 allow = [
   "MIT",
-  "Apache-2.0",
-  "Apache-2.0 WITH LLVM-exception",
   "BSD-2-Clause",
   "BSD-3-Clause",
-  "ISC", # ISC approved 2026-09-23
-  "Zlib",
+  "Apache-2.0",
+  "ISC",
   "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Zlib",
 ]
 
-# Every license outside the policy set above gets a narrowly-scoped,
-# dated exception here instead of a blanket allow-list entry. Each
-# exception names the exact dependency path it covers and a review date
-# for re-evaluating whether the dependency (and its license) is still
-# needed.
-[[licenses.exceptions]]
-# CDLA-Permissive-2.0: permissive data license, not on the banned
-# copyleft list. Pulled in by the TLS root store used for HTTPS clients.
-# Path: bop -> reqwest -> hyper-rustls -> webpki-roots.
-# Review by: 2026-12-31
-allow = ["CDLA-Permissive-2.0"]
-name = "webpki-roots"
-
-[[licenses.exceptions]]
-# CC0-1.0: public-domain-equivalent dedication, not copyleft. Used by the
-# file-watcher crate.
-# Path: bop -> notify.
-# Review by: 2026-12-31
-allow = ["CC0-1.0"]
-name = "notify"
-
 [bans]
-# No explicit bans needed — license check handles this.
+multiple-versions = "allow"
+wildcards = "allow"
 deny = []
-
-[advisories]
-db-path = "~/.cargo/advisory-db"
-db-urls = ["https://github.com/rustsec/advisory-db"]
-# No blanket ignores. Any future advisory ignore must be added here as
-# its own entry with the advisory id, the dependency path, and a review
-# date, e.g.:
-#   ignore = ["RUSTSEC-XXXX-NNNN"]  # <crate path> — reviewed YYYY-MM-DD, re-check by YYYY-MM-DD
