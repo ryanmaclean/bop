@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 #[allow(dead_code)]
 mod acplan;
+mod adapters;
 mod benchmark;
 mod bridge;
 mod cards;
@@ -777,6 +778,15 @@ async fn main_inner() -> anyhow::Result<()> {
             paths::ensure_cards_layout(&root)?;
             cards::seed_default_templates(&root)?;
             providers::seed_providers(&root)?;
+            let installed = adapters::seed_adapters(&project_root)?;
+            if !installed.is_empty() {
+                println!(
+                    "{}✓ installed {} adapter scripts into adapters/{}",
+                    colors::state_ansi("done"),
+                    installed.len(),
+                    colors::RESET
+                );
+            }
 
             // Create config with sensible defaults if it doesn't exist
             let config_path = resolve_config_path(&project_root);
@@ -841,7 +851,7 @@ async fn main_inner() -> anyhow::Result<()> {
             );
             println!();
             println!("Quick start:");
-            println!("  bop new agent my-task       # create a card");
+            println!("  bop new implement my-task   # create a card");
             println!("  bop list                    # see all cards");
             println!("  bop dispatcher --once       # run one card");
             println!("  bop gantt                   # timeline view");
@@ -859,7 +869,7 @@ async fn main_inner() -> anyhow::Result<()> {
                 &cfg,
             )?;
             println!(
-                "{}✓ Card created → bop dispatch {} to run it{}",
+                "{}✓ Card created: {} → run it with: bop dispatcher --once{}",
                 colors::state_ansi("done"),
                 created.id,
                 colors::RESET

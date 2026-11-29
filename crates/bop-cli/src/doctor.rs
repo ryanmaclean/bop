@@ -180,10 +180,21 @@ fn check_environment(tally: &mut Tally) -> bool {
         }
     }
 
-    for cmd in ["jj", "git", "codex", "zellij", "cargo"] {
+    for cmd in ["git", "zellij", "cargo"] {
         match command_version(cmd) {
             Some(version) => print_ok(format!("{cmd} {version}")),
             None => print_err(format!("{cmd} — not found"), tally),
+        }
+    }
+
+    // Optional: only needed for the jj VCS engine and the codex adapter.
+    for (cmd, needed_for) in [("jj", "--vcs-engine jj"), ("codex", "the codex adapter")] {
+        match command_version(cmd) {
+            Some(version) => print_ok(format!("{cmd} {version}")),
+            None => print_warn(
+                format!("{cmd} — not found (optional, needed for {needed_for})"),
+                tally,
+            ),
         }
     }
 
