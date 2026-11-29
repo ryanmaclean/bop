@@ -180,15 +180,19 @@ fn check_environment(tally: &mut Tally) -> bool {
         }
     }
 
-    for cmd in ["git", "zellij", "cargo"] {
-        match command_version(cmd) {
-            Some(version) => print_ok(format!("{cmd} {version}")),
-            None => print_err(format!("{cmd} — not found"), tally),
-        }
+    match command_version("git") {
+        Some(version) => print_ok(format!("git {version}")),
+        None => print_err("git — not found", tally),
     }
 
-    // Optional: only needed for the jj VCS engine and the codex adapter.
-    for (cmd, needed_for) in [("jj", "--vcs-engine jj"), ("codex", "the codex adapter")] {
+    // Optional: a packaged install has no Rust toolchain, and only some
+    // features need the rest.
+    for (cmd, needed_for) in [
+        ("zellij", "the bop layout and session links"),
+        ("cargo", "building bop from source"),
+        ("jj", "--vcs-engine jj"),
+        ("codex", "the codex adapter"),
+    ] {
         match command_version(cmd) {
             Some(version) => print_ok(format!("{cmd} {version}")),
             None => print_warn(

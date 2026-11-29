@@ -125,15 +125,23 @@ pub fn current_stage_step_index(meta: &Meta) -> u32 {
     }
 }
 
+/// Find a helper script such as `scripts/set_card_icon.swift`: first in the
+/// repository that contains `start` (a source checkout), then next to an
+/// installed `bop` binary (`<prefix>/bin/bop` finds `<prefix>/share/bop/<script_rel>`,
+/// where the macOS packages put them).
 pub fn find_repo_script(start: &Path, script_rel: &str) -> Option<PathBuf> {
-    start.ancestors().find_map(|dir| {
+    let in_repo = start.ancestors().find_map(|dir| {
         let candidate = dir.join(script_rel);
-        if candidate.exists() {
-            Some(candidate)
-        } else {
-            None
-        }
-    })
+        candidate.exists().then_some(candidate)
+    });
+    in_repo.or_else(|| installed_share_script(script_rel))
+}
+
+fn installed_share_script(script_rel: &str) -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let prefix = exe.parent()?.parent()?;
+    let candidate = prefix.join("share").join("bop").join(script_rel);
+    candidate.exists().then_some(candidate)
 }
 
 /// Detect terminal width via ioctl, COLUMNS env, or fallback to 100.
