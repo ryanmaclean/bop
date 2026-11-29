@@ -10,17 +10,24 @@ Reliability guards:
 
 ## Install
 
-**macOS (pre-built):**
-Download the latest [release](https://github.com/ryanmaclean/bop/releases) — DMG or PKG installer.
+**macOS, Apple silicon (pre-built):**
+Download `bop-<version>-macos-arm64.dmg` or `.pkg` from the latest [release](https://github.com/ryanmaclean/bop/releases), and check it against `SHA256SUMS` from the same release (`shasum -a 256 -c SHA256SUMS`). Each release also has a `.tar.gz` with the same contents.
 
-The DMG includes:
+The DMG, PKG and tarball contain:
 - `bop` CLI binary (ARM64)
 - `BopDeck.app` with embedded Quick Look extension
-- `zellij` terminal multiplexer (MIT, pre-built)
-- Zellij layouts and WASM status plugin
-- Sample cards
+- `zellij` terminal multiplexer (MIT, pinned upstream release)
+- Zellij layout and the WASM status plugin (`share/bop/`)
+- Sample cards (`share/bop/examples/`)
+- `LICENSE` and `THIRD_PARTY_NOTICES.md`
 
-**From source:**
+The PKG installs `bop` and `zellij` into `/usr/local/bin`, shared files into `/usr/local/share/bop` and `BopDeck.app` into `/Applications`. The DMG has the same files plus an `INSTALL.txt` with the copy commands.
+
+These builds are **ad-hoc signed, not Developer ID signed or notarised** (the release workflow holds no signing secrets). The first time you open a download, macOS may refuse it; approve it in System Settings > Privacy & Security, or remove the quarantine flag once with `xattr -dr com.apple.quarantine <file>`. Building from source avoids this. Maintainers with a signing identity can run `scripts/package-macos.nu --identity "<identity>"` locally.
+
+The packages are built by `scripts/package-macos.nu` (run by `.github/workflows/release.yml` on every `v*` tag).
+
+**From source** (macOS and Linux):
 ```sh
 cargo build --release
 cp target/release/bop /usr/local/bin/
@@ -272,6 +279,8 @@ bop ships a Zellij layout (`layouts/bop.kdl`) and a WASM status bar plugin showi
 ```sh
 zellij --layout layouts/bop.kdl
 ```
+
+From a packaged install the same layout (with `bop` taken from your `PATH`) is at `/usr/local/share/bop/layouts/bop.kdl`.
 
 ## Build & Test
 

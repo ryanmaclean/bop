@@ -1,43 +1,121 @@
 name: Release
 
+# Tag push (v*): build the macOS ARM64 packages and attach them to the GitHub
+# release. Pull requests that touch the packaging run the same build without
+# publishing, so the release path is exercised before a tag exists.
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/release.yml"
+      - "scripts/package-macos.nu"
+      - "THIRD_PARTY_NOTICES.md"
+      - "macos/**"
+      - "layouts/**"
+      - "examples/**"
+      - "crates/bop-zellij-plugin/**"
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build:
-    runs-on: macos-latest
-
+  package:
+    # macos-26 (Apple silicon): the Xcode project targets the macOS 26 SDK.
+    runs-on: macos-26
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f
+        with:
+          toolchain: nightly-2026-02-20
+          components: clippy, rustfmt
+          targets: wasm32-wasip1
 
-      - name: Build release binary
-        run: cargo build --release
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Run tests
+      # Pinned like CI: the adapters (and the dispatcher tests) are Nushell scripts.
+      - name: Install Nushell
+        run: |
+          v=$(cat .github/nu-version)
+          curl -fsSL "https://github.com/nushell/nushell/releases/download/${v}/nu-${v}-aarch64-apple-darwin.tar.gz" -o "$RUNNER_TEMP/nu.tar.gz"
+          tar -xzf "$RUNNER_TEMP/nu.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nu-${v}-aarch64-apple-darwin" >> "$GITHUB_PATH"
+
+      - name: make check
+        if: startsWith(github.ref, 'refs/tags/v')
         run: make check
 
-      - name: Package binary
+      - name: Build packages
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
-          mkdir -p dist
-          cp target/release/bop dist/bop-aarch64-apple-darwin
-          cd dist && tar czf bop-aarch64-apple-darwin.tar.gz bop-aarch64-apple-darwin
-          shasum -a 256 bop-aarch64-apple-darwin.tar.gz > bop-aarch64-apple-darwin.tar.gz.sha256
+          if [ "$IS_TAG" = "true" ]; then version="$REF_NAME"; else version="0.0.0-test"; fi
+          nu scripts/package-macos.nu --version "$version"
+          ls -l dist
 
-      - name: Create GitHub Release
+      - name: Smoke test the packages
+        run: |
+          set -eu
+          cd dist
+          shasum -a 256 -c SHA256SUMS
+          pkg=$(ls ./*.pkg)
+          pkgutil --expand-full "$pkg" "$RUNNER_TEMP/pkg"
+          payload="$RUNNER_TEMP/pkg/Payload"
+          test -x "$payload/usr/local/bin/bop"
+          test -x "$payload/usr/local/bin/zellij"
+          test -f "$payload/usr/local/share/bop/plugins/bop-zellij-plugin.wasm"
+          test -f "$payload/usr/local/share/bop/layouts/bop.kdl"
+          test -d "$payload/usr/local/share/bop/examples"
+          test -f "$payload/usr/local/share/bop/THIRD_PARTY_NOTICES.md"
+          test -d "$payload/Applications/BopDeck.app/Contents/PlugIns/bop.appex"
+          lipo -archs "$payload/usr/local/bin/bop" | grep -q arm64
+          "$payload/usr/local/bin/bop" --version
+          "$payload/usr/local/bin/zellij" --version
+          dmg=$(ls ./*.dmg)
+          hdiutil attach "$dmg" -mountpoint "$RUNNER_TEMP/dmg" -nobrowse -readonly
+          test -d "$RUNNER_TEMP/dmg/BopDeck.app"
+          test -x "$RUNNER_TEMP/dmg/bop/bin/bop"
+          test -f "$RUNNER_TEMP/dmg/INSTALL.txt"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bop-macos-arm64
+          path: |
+            dist/*.dmg
+            dist/*.pkg
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bop-macos-arm64
+          path: dist
+
+      - name: Create or update the GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG_NAME" \
-            --title "bop $TAG_NAME" \
-            --generate-notes \
-            dist/bop-aarch64-apple-darwin.tar.gz \
-            dist/bop-aarch64-apple-darwin.tar.gz.sha256
+          set -eu
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" dist/* --clobber
+          else
+            gh release create "$TAG_NAME" \
+              --title "bop $TAG_NAME" \
+              --generate-notes \
+              dist/*
+          fi
