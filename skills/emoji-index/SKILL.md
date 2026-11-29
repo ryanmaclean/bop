@@ -14,7 +14,7 @@ Resolve a single emoji (for example `🎯` or `🔒`) to a concrete persona skil
 1. Extract exactly one emoji from filename/labels/request.
 2. Resolve it in `references/emoji_skill_index.tsv`:
    `rg "^<emoji>\t" references/emoji_skill_index.tsv`
-3. Open the resolved skill path and follow that skill.
+3. Open the resolved skill path (relative to the repo root) and follow that skill.
 4. Keep execution single-persona unless user explicitly asks for multi-persona.
 
 ## Contract

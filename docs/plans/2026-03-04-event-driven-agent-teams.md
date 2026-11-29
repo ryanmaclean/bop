@@ -23,13 +23,13 @@
 
 **Step 1: Add dep to workspace Cargo.toml**
 
-In `/Users/studio/bop/Cargo.toml`, in `[workspace.dependencies]`:
+In `<repo>/Cargo.toml`, in `[workspace.dependencies]`:
 
 ```toml
 notify = { version = "6", default-features = false, features = ["macos_kqueue"] }
 ```
 
-In `/Users/studio/bop/crates/bop-cli/Cargo.toml`, in `[dependencies]`:
+In `<repo>/crates/bop-cli/Cargo.toml`, in `[dependencies]`:
 
 ```toml
 notify.workspace = true
@@ -38,7 +38,7 @@ notify.workspace = true
 **Step 2: Verify it compiles**
 
 ```sh
-cd /Users/studio/bop && cargo build -p bop 2>&1 | head -20
+cd <repo> && cargo build -p bop 2>&1 | head -20
 ```
 
 Expected: compiles (notify not yet used, may get unused-dep warning — that's fine).
@@ -71,7 +71,7 @@ async fn watcher_channel_fires_on_new_bop_dir() {
 
 Run:
 ```sh
-cd /Users/studio/bop && cargo test -p bop dispatcher::tests::watcher_channel_fires 2>&1 | tail -5
+cd <repo> && cargo test -p bop dispatcher::tests::watcher_channel_fires 2>&1 | tail -5
 ```
 
 Expected: PASS (this tests the channel pattern, not the watcher itself — simulates it).
@@ -156,7 +156,7 @@ tokio::select! {
 **Step 6: Run make check**
 
 ```sh
-cd /Users/studio/bop && make check
+cd <repo> && make check
 ```
 
 Expected: passes. The dispatcher now wakes immediately when a `.bop` dir appears in `pending/`, falling back to `poll_ms` if the watcher misses it.
@@ -209,7 +209,7 @@ fn two_dispatchers_can_acquire_no_global_lock() {
 
 Run:
 ```sh
-cd /Users/studio/bop && cargo test -p bop dispatcher::tests::two_dispatchers 2>&1 | tail -5
+cd <repo> && cargo test -p bop dispatcher::tests::two_dispatchers 2>&1 | tail -5
 ```
 
 Expected: PASS (documents the pattern).
@@ -269,7 +269,7 @@ fn concurrent_rename_claim_only_one_wins() {
 
 Run:
 ```sh
-cd /Users/studio/bop && cargo test -p bop dispatcher::tests::concurrent_rename 2>&1 | tail -5
+cd <repo> && cargo test -p bop dispatcher::tests::concurrent_rename 2>&1 | tail -5
 ```
 
 Expected: PASS.
@@ -277,7 +277,7 @@ Expected: PASS.
 **Step 4: make check**
 
 ```sh
-cd /Users/studio/bop && make check
+cd <repo> && make check
 ```
 
 Expected: passes.
@@ -301,7 +301,7 @@ This is a POSIX sh script that any BusyBox system (or any POSIX shell) can run t
 
 **Step 1: Create the script**
 
-Create `/Users/studio/bop/scripts/agent.sh`:
+Create `<repo>/scripts/agent.sh`:
 
 ```sh
 #!/bin/sh
@@ -376,7 +376,7 @@ fi
 **Step 2: Make it executable**
 
 ```sh
-chmod +x /Users/studio/bop/scripts/agent.sh
+chmod +x <repo>/scripts/agent.sh
 ```
 
 **Step 3: Write a test using the script**
@@ -406,7 +406,7 @@ ls "$td/done/"  # should show smoke.bop
 
 Run this manually to verify:
 ```sh
-cd /Users/studio/bop && sh -c 'td=$(mktemp -d) && mkdir -p "$td"/{pending,running,done,failed} && mkdir -p "$td/pending/smoke.bop" && echo "{\"id\":\"smoke\",\"created\":\"2026-03-04T00:00:00Z\",\"stage\":\"spec\"}" > "$td/pending/smoke.bop/meta.json" && echo "#!/bin/sh\nexit 0" > /tmp/ok_adapter.sh && chmod +x /tmp/ok_adapter.sh && timeout 4 sh scripts/agent.sh "$td" /tmp/ok_adapter.sh; ls "$td/done/"'
+cd <repo> && sh -c 'td=$(mktemp -d) && mkdir -p "$td"/{pending,running,done,failed} && mkdir -p "$td/pending/smoke.bop" && echo "{\"id\":\"smoke\",\"created\":\"2026-03-04T00:00:00Z\",\"stage\":\"spec\"}" > "$td/pending/smoke.bop/meta.json" && echo "#!/bin/sh\nexit 0" > /tmp/ok_adapter.sh && chmod +x /tmp/ok_adapter.sh && timeout 4 sh scripts/agent.sh "$td" /tmp/ok_adapter.sh; ls "$td/done/"'
 ```
 
 Expected: `smoke.bop` appears in `done/`.
@@ -428,7 +428,7 @@ echo '#!/bin/sh\nexit 1' > /tmp/fail_adapter.sh && chmod +x /tmp/fail_adapter.sh
 **Step 5: make check (Rust side must still pass)**
 
 ```sh
-cd /Users/studio/bop && make check
+cd <repo> && make check
 ```
 
 **Step 6: Commit**

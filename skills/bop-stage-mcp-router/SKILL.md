@@ -18,7 +18,7 @@ Resolve workflow using `references/signal_precedence.tsv` in priority order.
 1. Resolve state/stage/workflow signals.
 2. Resolve workflow mode (`references/workflow_modes.tsv`).
 3. Resolve required and optional MCP servers for stage (`references/stage_server_policy.tsv`).
-4. Resolve each server to a concrete skill path (`references/server_skill_index.tsv`).
+4. Resolve each server to a concrete skill path, relative to the repo root (`references/server_skill_index.tsv`).
 5. Execute stage with bop commands (`references/step_to_bop.tsv`).
 
 ## Output Contract
