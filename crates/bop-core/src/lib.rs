@@ -88,6 +88,8 @@ pub enum StageStatus {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum VcsEngine {
+    /// Plain git: commit in the card worktree, merge into the base branch.
+    Git,
     GitGt,
     Jj,
 }
