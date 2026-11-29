@@ -1,3 +1,5 @@
+// Only the FreeBSD process-tree fixture tests use the owner client.
+#[cfg(all(target_os = "freebsd", feature = "timeout-process-tree-fixture"))]
 #[path = "../src/owner_client.rs"]
 mod owner_client;
 use std::fs;
