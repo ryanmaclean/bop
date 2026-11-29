@@ -60,6 +60,7 @@ struct BenchmarkRunJson {
 
 #[derive(Debug, Serialize)]
 struct BenchmarkJson {
+    schema: &'static str,
     spec: String,
     runs: Vec<BenchmarkRunJson>,
     recommendation: String,
@@ -171,6 +172,7 @@ pub async fn cmd_benchmark(
     let recommendation = pick_recommendation(&aggregates);
 
     let json_doc = BenchmarkJson {
+        schema: crate::schema::BENCHMARK,
         spec: spec_path.display().to_string(),
         runs: all_runs
             .iter()
@@ -953,6 +955,7 @@ mod tests {
     fn write_results_file_never_overwrites() {
         let td = tempfile::tempdir().unwrap();
         let doc = BenchmarkJson {
+            schema: crate::schema::BENCHMARK,
             spec: "s.md".to_string(),
             runs: Vec::new(),
             recommendation: String::new(),

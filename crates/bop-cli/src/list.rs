@@ -353,6 +353,7 @@ pub fn print_state_group(dir: &Path, state: &str, team_prefix: Option<&str>) -> 
 
 #[derive(serde::Serialize)]
 struct JsonCard<'a> {
+    schema: &'static str,
     state: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     team: Option<String>,
@@ -419,6 +420,7 @@ fn emit_state_json(
 
         for meta in &metas {
             let card = JsonCard {
+                schema: crate::schema::LIST,
                 state,
                 team: team.clone(),
                 meta,

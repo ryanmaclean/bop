@@ -46,6 +46,7 @@ mod quicklook;
 mod reaper;
 mod render;
 mod replay;
+mod schema;
 mod serve;
 mod stats;
 mod termcaps;
@@ -1302,7 +1303,10 @@ async fn main_inner() -> anyhow::Result<()> {
         Command::DecisionBenchmark { json } => {
             let report = decision::build_benchmark_report();
             if json {
-                println!("{}", serde_json::to_string_pretty(&report)?);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&schema::tag(schema::DECISION_BENCHMARK, &report)?)?
+                );
             } else {
                 println!("System One advisory benchmark ({})", report.adapter);
                 for site in report.sites {

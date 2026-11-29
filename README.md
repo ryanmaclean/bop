@@ -128,6 +128,27 @@ nu scripts/macos_cards_maintenance.nu            # refresh terminal-state card t
 nu scripts/macos_cards_maintenance.nu --compress # + HFS/APFS compression
 ```
 
+## Machine-readable output (`--json`)
+
+Every JSON document a subcommand prints carries a top-level `schema` field of the form `bop.<command>.v<N>`. Pin on it: adding fields keeps the version, renaming or removing a field or changing its type bumps it.
+
+| Command | Output | `schema` |
+|---------|--------|----------|
+| `bop list --json` | one object per line | `bop.list.v1` |
+| `bop replay <id> --json` | JSON array; every element carries `schema` (an empty timeline is `[]`) | `bop.replay.v1` |
+| `bop events --json` | one object per line (empty output when there are no events) | `bop.events.v1` |
+| `bop providers --json` | one object | `bop.providers.v1` |
+| `bop stats --json` | one object | `bop.stats.v1` |
+| `bop costs --json` | one object | `bop.costs.v1` |
+| `bop benchmark <spec> --json` | one object (also written to `bop-benchmark-<ts>.json`) | `bop.benchmark.v1` |
+| `bop decision-benchmark --json` | one object | `bop.decision_benchmark.v1` |
+| `bop policy check --json` | one object | `bop.policy.check.v1` |
+| `bop translog show <id>` | one object | `bop.translog.view.v1` |
+| `bop translog verify <id>` / `--all` | one object | `bop.translog.verify.v1` / `bop.translog.verify_all.v1` |
+| `bop translog bench --dir <dir>` | one object | `ryanlab.bench.v1` |
+
+`crates/bop-cli/tests/json_schema.rs` runs each of these and fails if one lacks a versioned `schema`, or if a new subcommand gains a `--json` flag without being listed there.
+
 ## Card Structure
 
 ```

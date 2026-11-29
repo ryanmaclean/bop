@@ -352,7 +352,7 @@ pub fn cmd_costs(
         if json {
             println!(
                 "{}",
-                serde_json::json!({ "budget": { "daily_usd": daily } })
+                serde_json::json!({ "schema": crate::schema::COSTS, "budget": { "daily_usd": daily } })
             );
         } else {
             println!("[info] Daily budget set to ${:.2}", daily);
@@ -487,7 +487,7 @@ fn print_json(
                     tokens: tok,
                 })
                 .collect();
-            serde_json::json!({ "summary": summary, "by_provider": rows })
+            serde_json::json!({ "schema": crate::schema::COSTS, "summary": summary, "by_provider": rows })
         }
         CostsBy::Day => {
             let today = Local::now().date_naive();
@@ -500,7 +500,7 @@ fn print_json(
                     tokens: tok,
                 })
                 .collect();
-            serde_json::json!({ "summary": summary, "by_day": rows })
+            serde_json::json!({ "schema": crate::schema::COSTS, "summary": summary, "by_day": rows })
         }
         CostsBy::Card => {
             let rows: Vec<JsonCardRow> = by_card(cards)
@@ -513,7 +513,7 @@ fn print_json(
                     tokens: tok,
                 })
                 .collect();
-            serde_json::json!({ "summary": summary, "by_card": rows })
+            serde_json::json!({ "schema": crate::schema::COSTS, "summary": summary, "by_card": rows })
         }
     };
 
