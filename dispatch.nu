@@ -24,6 +24,8 @@
 # standard /Applications location). BOP_AUTOCLAUDE_PYTHON, BOP_AUTOCLAUDE_SITE_PKGS
 # and BOP_AUTOCLAUDE_BACKEND override the individual pieces.
 def ac_app [] { $env.BOP_AUTOCLAUDE_APP? | default "/Applications/Auto-Claude.app" }
+# External-tool call: Auto-Claude's bundled interpreter runs its own run.py and the
+# roadmap/ideation runners (see the call sites below). Not bop code; do not port.
 def ac_python [] { $env.BOP_AUTOCLAUDE_PYTHON? | default ((ac_app) | path join "Contents" "Resources" "python" "bin" "python3") }
 def ac_site_pkgs [] { $env.BOP_AUTOCLAUDE_SITE_PKGS? | default ((ac_app) | path join "Contents" "Resources" "python-site-packages") }
 def ac_backend [] { $env.BOP_AUTOCLAUDE_BACKEND? | default ((ac_app) | path join "Contents" "Resources" "backend") }
@@ -276,23 +278,36 @@ def spawn_pane [name: string, cmd: string] {
   ^zellij --session (zellij_session) run --name $name --close-on-exit -- sh -c $cmd
 }
 
+# Mirrors Auto-Claude's review.state._compute_spec_hash: md5 of spec.md and
+# implementation_plan.json (each "" when absent or unreadable), joined as
+# "<spec>:<plan>" and hashed again.
+def spec_file_hash [path: string]: nothing -> string {
+  if not ($path | path exists) { return "" }
+  try {
+    open --raw $path | into binary | decode utf-8
+      | str replace -a "\r\n" "\n" | str replace -a "\r" "\n"
+      | hash md5
+  } catch { "" }
+}
+
+def compute_spec_hash [spec_dir: string]: nothing -> string {
+  let combined = $"(spec_file_hash ($spec_dir | path join 'spec.md')):(spec_file_hash ($spec_dir | path join 'implementation_plan.json'))"
+  $combined | hash md5
+}
+
 def write_approval [spec_id: string] {
   let base = $"($PROJECT_DIR)/.auto-claude/specs"
   let found = (ls $base | where name =~ $"/($spec_id)-" | get name | first)
-  let script = $"
-import sys, json
-from datetime import datetime
-from pathlib import Path
-sys.path.insert\(0, '(ac_backend)'\)
-from review.state import _compute_spec_hash, REVIEW_STATE_FILE
-spec_dir = Path\('($found)'\)
-h = _compute_spec_hash\(spec_dir\)
-state = \{'approved': True, 'approved_by': 'dispatch-operator', 'approved_at': datetime.now\(\).isoformat\(\), 'feedback': [], 'spec_hash': h, 'review_count': 1\}
-\(spec_dir / REVIEW_STATE_FILE\).write_text\(json.dumps\(state, indent=2\)\)
-print\(f'approved spec_hash=\{h\}'\)
-"
-  let py = (ac_python)
-  with-env {PYTHONPATH: (ac_site_pkgs)} { ^$py -c $script }
+  let h = (compute_spec_hash $found)
+  {
+    approved: true
+    approved_by: "dispatch-operator"
+    approved_at: (date now | format date "%Y-%m-%dT%H:%M:%S%.6f")
+    feedback: []
+    spec_hash: $h
+    review_count: 1
+  } | to json --indent 2 | save -f ($found | path join "review_state.json")
+  print $"approved spec_hash=($h)"
 }
 
 # ---------------------------------------------------------------------------
