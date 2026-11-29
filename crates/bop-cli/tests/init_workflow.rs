@@ -29,12 +29,27 @@ fn fresh_init_installs_adapters_and_locks_and_dispatches() {
         "init did not install the mock adapter"
     );
 
+    // init keeps runtime state out of version control, and only once.
+    let ignore = fs::read_to_string(td.path().join(".gitignore")).unwrap();
+    for entry in [".cards/", ".worktrees/", "adapters/mock.nu"] {
+        assert_eq!(
+            ignore.lines().filter(|l| *l == entry).count(),
+            1,
+            "{entry} not listed exactly once in .gitignore:\n{ignore}"
+        );
+    }
+
     // Re-running init must not clobber local adapter edits.
     fs::write(td.path().join("adapters/mock.nu"), "# local edit\n").unwrap();
     assert!(run(&["init"]).success());
     assert_eq!(
         fs::read_to_string(td.path().join("adapters/mock.nu")).unwrap(),
         "# local edit\n"
+    );
+    assert_eq!(
+        fs::read_to_string(td.path().join(".gitignore")).unwrap(),
+        ignore,
+        "second init changed .gitignore"
     );
     // Restore a working mock adapter for the dispatch below.
     let real = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mock.nu");
