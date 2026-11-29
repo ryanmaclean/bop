@@ -785,6 +785,7 @@ async fn main_inner() -> anyhow::Result<()> {
             cards::seed_default_templates(&root)?;
             providers::seed_providers(&root)?;
             let installed = adapters::seed_adapters(&project_root)?;
+            adapters::ensure_gitignore(&project_root, &root)?;
             if !installed.is_empty() {
                 println!(
                     "{}✓ installed {} adapter scripts into adapters/{}",
