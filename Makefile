@@ -8,9 +8,9 @@ build:
 test:
 	cargo test
 
-# Run clippy for linting
+# Run clippy for linting (library, binaries and tests)
 lint:
-	cargo clippy -- -D warnings
+	cargo clippy --all-targets -- -D warnings
 
 # Clean build artifacts
 clean:
