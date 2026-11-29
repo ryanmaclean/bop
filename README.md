@@ -28,14 +28,40 @@ cp target/release/bop /usr/local/bin/
 
 ## Quick Start
 
+Prerequisites: `git`, [Nushell](https://www.nushell.sh) 0.100 or newer (adapters are Nushell scripts), and a recent stable Rust toolchain to build from source. `bop doctor` checks all of this.
+
+Run it inside a git repository that has at least one commit. No provider or API key is needed for the first run: the built-in `mock` adapter just proves the plumbing.
+
 ```sh
+bop init                         # creates .cards/ and installs adapters/ (never overwrites)
 bop doctor                       # verify tooling
-bop init                         # create .cards/ structure
-bop new implement my-feature     # create a card from template
+bop new implement my-feature     # create a card from the implement template
+$EDITOR .cards/pending/*my-feature.bop/spec.md   # describe the task
+bop dispatcher --once            # run the card in a git worktree -> done/
+bop merge-gate --once            # commit and merge its branch into the current branch -> merged/
 bop status                       # board view across all states
-bop dispatcher --once            # process one pending card
-bop merge-gate --once            # merge one done card
 ```
+
+A card that fails lands in `failed/` with `logs/stdout.log` and `logs/stderr.log`; `bop retry <id>` puts it back in `pending/`.
+
+### Using a real agent
+
+Providers are listed in `.cards/providers.json`; a card with no provider chain uses `default_provider`. For a local Ollama model:
+
+```sh
+cat > .cards/providers.json <<'JSON'
+{"default_provider": "ollama",
+ "providers": {"ollama": {"command": "adapters/ollama.nu", "rate_limit_exit": 75}}}
+JSON
+export OLLAMA_MODEL=qwen2.5-coder:7b        # any model you have pulled
+# export OLLAMA_HOST=http://localhost:11434 # default
+# export OLLAMA_TIMEOUT=900                 # seconds, default 900
+bop dispatcher --once
+```
+
+The ollama adapter asks the model for a JSON list of files and writes them into the card's worktree. Other adapters (`claude`, `codex`, `gemini`, `goose`, `aider`, `opencode`) are installed the same way and read their own environment variables; see `adapters/README.md`.
+
+`merge-gate` defaults to `--vcs-engine git` (plain git, local merge). Use `--vcs-engine git_gt` to publish Graphite stacks (needs `gt`) or `--vcs-engine jj`.
 
 ## Architecture
 
