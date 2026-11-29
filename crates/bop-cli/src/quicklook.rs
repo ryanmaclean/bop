@@ -164,7 +164,8 @@ pub fn compress_card(card_dir: &Path) {
     let compressed = parent.join(format!("{}.hfs.tmp", name));
     let backup = parent.join(format!("{}.bak.tmp", name));
     let _ = fs::remove_dir_all(&compressed);
-    let _ = fs::remove_dir_all(&backup);
+    // meta.json inside a leftover backup is immutable; clear that first.
+    let _ = bop_core::remove_card_dir(&backup);
 
     // Temporarily clear the immutable flag on meta.json so ditto can clone it.
     let meta_path = card_dir.join("meta.json");
@@ -193,7 +194,9 @@ pub fn compress_card(card_dir: &Path) {
         let _ = fs::remove_dir_all(&compressed);
         return;
     }
-    let _ = fs::remove_dir_all(&backup);
+    // The old copy holds an immutable meta.json; plain remove_dir_all would
+    // fail on macOS and leave a `.bak.tmp` sibling behind.
+    let _ = bop_core::remove_card_dir(&backup);
 
     // The rename replaced the original with the compressed copy. The new
     // meta.json was created by ditto (no immutable flag). Re-protect it.
@@ -395,6 +398,31 @@ mod tests {
         fs::write(card.join("data.txt"), "keep").unwrap();
         compress_card(&card);
         // Data should remain unchanged (no compression attempted)
+        assert_eq!(fs::read_to_string(card.join("data.txt")).unwrap(), "keep");
+    }
+
+    /// meta.json carries the macOS immutable flag; compressing a finished card
+    /// must still clean up its backup copy instead of leaving `*.bak.tmp` behind.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn compress_card_leaves_no_backup_behind() {
+        let td = tempdir().unwrap();
+        let card = td.path().join("done").join("fin.bop");
+        fs::create_dir_all(&card).unwrap();
+        let meta = card.join("meta.json");
+        fs::write(&meta, "{}").unwrap();
+        fs::write(card.join("data.txt"), "keep").unwrap();
+        bop_core::meta_protect(&meta);
+
+        compress_card(&card);
+
+        let siblings: Vec<_> = fs::read_dir(td.path().join("done"))
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        bop_core::meta_unprotect(&meta);
+        assert_eq!(siblings, vec!["fin.bop".to_string()], "{siblings:?}");
         assert_eq!(fs::read_to_string(card.join("data.txt")).unwrap(), "keep");
     }
 }

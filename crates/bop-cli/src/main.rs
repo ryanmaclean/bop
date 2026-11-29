@@ -61,7 +61,7 @@ mod webhook;
 mod workspace;
 
 #[derive(Parser, Debug)]
-#[command(name = "bop")]
+#[command(name = "bop", version)]
 struct Cli {
     /// Project root path or registered alias (sets cards root to <project>/.cards).
     #[arg(short = 'p', long, global = true)]
