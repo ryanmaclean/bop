@@ -6,10 +6,27 @@ use std::path::{Path, PathBuf};
 use std::process::Command as StdCommand;
 use walkdir::WalkDir;
 
+/// Best-effort machine name: `$HOSTNAME` / `$COMPUTERNAME` when exported, else
+/// `/etc/hostname`, else the `hostname` command. `HOSTNAME` is usually a shell
+/// variable that non-interactive shells and services do not export.
 pub fn host_name() -> String {
+    let non_empty = |s: String| {
+        let s = s.trim().to_string();
+        (!s.is_empty()).then_some(s)
+    };
     std::env::var("HOSTNAME")
-        .or_else(|_| std::env::var("COMPUTERNAME"))
-        .unwrap_or_else(|_| "unknown-host".to_string())
+        .ok()
+        .and_then(non_empty)
+        .or_else(|| std::env::var("COMPUTERNAME").ok().and_then(non_empty))
+        .or_else(|| fs::read_to_string("/etc/hostname").ok().and_then(non_empty))
+        .or_else(|| {
+            StdCommand::new("hostname")
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .and_then(|o| non_empty(String::from_utf8_lossy(&o.stdout).into_owned()))
+        })
+        .unwrap_or_else(|| "unknown-host".to_string())
 }
 
 pub fn next_run_id(pid: Option<u32>) -> String {
@@ -167,6 +184,11 @@ unsafe fn libc_ioctl(fd: i32, request: u64, arg: *mut u8) -> i32 {
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn host_name_is_never_empty() {
+        assert!(!host_name().trim().is_empty());
+    }
 
     #[test]
     fn host_name_returns_non_empty() {
