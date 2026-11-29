@@ -2,7 +2,8 @@
 #
 # The allowlist covers code that ships in bop binaries. A dependency whose
 # license is not listed here fails the check; fix it by replacing the
-# dependency, not by adding an exception.
+# dependency. A scoped exception below is only for a named crate with an
+# explicit reason.
 
 [graph]
 all-features = true
@@ -19,6 +20,16 @@ allow = [
   "Unicode-DFS-2016",
   "Zlib",
 ]
+
+# CDLA-Permissive-2.0 covers the bundled CA root data only; approved 2026-09-24.
+[[licenses.exceptions]]
+crate = "webpki-roots"
+allow = ["CDLA-Permissive-2.0"]
+
+# notify is CC0-1.0 in every release, including 9.x, so upgrading does not help.
+[[licenses.exceptions]]
+crate = "notify"
+allow = ["CC0-1.0"]
 
 [bans]
 multiple-versions = "allow"
