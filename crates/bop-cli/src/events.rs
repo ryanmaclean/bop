@@ -9,7 +9,9 @@ pub fn cmd_events(
 ) -> anyhow::Result<()> {
     let events_path = root.join("events.jsonl");
     if !events_path.exists() {
-        println!("no events yet — enable lineage with OPENLINEAGE_URL or .cards/hooks.toml");
+        if !json_mode {
+            println!("no events yet — enable lineage with OPENLINEAGE_URL or .cards/hooks.toml");
+        }
         return Ok(());
     }
 
@@ -26,7 +28,10 @@ pub fn cmd_events(
 
     if json_mode {
         for ev in display.iter().rev() {
-            println!("{}", serde_json::to_string(ev).unwrap_or_default());
+            println!(
+                "{}",
+                serde_json::to_string(&crate::schema::tag(crate::schema::EVENTS, ev)?)?
+            );
         }
     } else {
         println!(

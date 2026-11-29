@@ -106,7 +106,10 @@ pub fn cmd_replay(cards_root: &Path, id: Option<&str>, opts: ReplayOptions) -> a
 
     let filtered = filter_events(events, opts.errors);
     if opts.json {
-        println!("{}", serde_json::to_string_pretty(&filtered)?);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&crate::schema::tag(crate::schema::REPLAY, &filtered)?)?
+        );
         return Ok(());
     }
 
@@ -147,7 +150,10 @@ fn cmd_replay_all(cards_root: &Path, opts: ReplayOptions) -> anyhow::Result<()> 
     let filtered = filter_events(all, opts.errors);
 
     if opts.json {
-        println!("{}", serde_json::to_string_pretty(&filtered)?);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&crate::schema::tag(crate::schema::REPLAY, &filtered)?)?
+        );
         return Ok(());
     }
 

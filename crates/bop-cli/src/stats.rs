@@ -132,7 +132,9 @@ pub fn cmd_stats(
         if json {
             println!(
                 "{}",
-                serde_json::to_string_pretty(&serde_json::json!({ "card": detail }))?
+                serde_json::to_string_pretty(
+                    &serde_json::json!({ "schema": crate::schema::STATS, "card": detail })
+                )?
             );
         } else {
             print_card_detail(&detail);
@@ -542,7 +544,7 @@ fn print_json_report(
                     no_cost_cards: row.totals.no_cost_cards,
                 })
                 .collect();
-            serde_json::json!({ "summary": summary, "by_provider": rows })
+            serde_json::json!({ "schema": crate::schema::STATS, "summary": summary, "by_provider": rows })
         }
         StatsBy::Day => {
             let rows: Vec<JsonDayRow> = last_n_days(cards, now_day, 7)
@@ -555,7 +557,7 @@ fn print_json_report(
                     no_cost_cards: row.totals.no_cost_cards,
                 })
                 .collect();
-            serde_json::json!({ "summary": summary, "by_day": rows })
+            serde_json::json!({ "schema": crate::schema::STATS, "summary": summary, "by_day": rows })
         }
     };
 

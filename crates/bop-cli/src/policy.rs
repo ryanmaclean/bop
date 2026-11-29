@@ -233,7 +233,13 @@ pub fn cmd_policy_check(
     let result = run_staged_policy_check(&git_root)?;
 
     if json {
-        println!("{}", serde_json::to_string_pretty(&result)?);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&crate::schema::tag(
+                crate::schema::POLICY_CHECK,
+                &result
+            )?)?
+        );
     } else if result.ok {
         if result.skipped.unwrap_or(false) {
             println!(

@@ -949,7 +949,9 @@ fn format_providers_table(snapshots: &[ProviderSnapshot]) -> String {
 fn render_snapshots(snapshots: &[ProviderSnapshot], json: bool) -> anyhow::Result<String> {
     if json {
         let entries: Vec<serde_json::Value> = snapshots.iter().map(snapshot_json_entry).collect();
-        let out = serde_json::to_string_pretty(&serde_json::json!({ "providers": entries }))?;
+        let out = serde_json::to_string_pretty(
+            &serde_json::json!({ "schema": crate::schema::PROVIDERS, "providers": entries }),
+        )?;
         return Ok(format!("{out}\n"));
     }
     Ok(format_providers_table(snapshots))
