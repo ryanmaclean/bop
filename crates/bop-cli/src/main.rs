@@ -24,6 +24,7 @@ mod events;
 mod export;
 mod factory;
 mod gantt;
+mod git_publish;
 mod icons;
 mod index;
 mod inspect;
@@ -143,7 +144,7 @@ enum Command {
         validation_fail_threshold: f64,
 
         /// VCS engine used for workspace preparation and publish.
-        #[arg(short = 'v', long, value_enum, default_value_t = VcsEngine::GitGt)]
+        #[arg(short = 'v', long, value_enum, default_value_t = VcsEngine::Git)]
         vcs_engine: VcsEngine,
     },
     MergeGate {
@@ -154,7 +155,7 @@ enum Command {
         once: bool,
 
         /// VCS engine used for finalize/publish flow.
-        #[arg(short = 'v', long, value_enum, default_value_t = VcsEngine::GitGt)]
+        #[arg(short = 'v', long, value_enum, default_value_t = VcsEngine::Git)]
         vcs_engine: VcsEngine,
     },
     /// Inspect the immutable per-card transition log (bop#9 experiment; JSON).
@@ -591,6 +592,10 @@ enum WebhookAction {
 #[derive(Copy, Clone, Debug, Serialize, Deserialize, ValueEnum, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 enum VcsEngine {
+    /// Plain git worktrees; the merge gate merges card branches locally.
+    #[value(name = "git")]
+    Git,
+    /// Git worktrees published as a Graphite stack (needs the `gt` CLI).
     #[value(name = "git_gt")]
     GitGt,
     #[value(name = "jj")]
@@ -600,6 +605,7 @@ enum VcsEngine {
 impl VcsEngine {
     fn as_core(self) -> CoreVcsEngine {
         match self {
+            VcsEngine::Git => CoreVcsEngine::Git,
             VcsEngine::GitGt => CoreVcsEngine::GitGt,
             VcsEngine::Jj => CoreVcsEngine::Jj,
         }

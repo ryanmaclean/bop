@@ -282,6 +282,16 @@ pub async fn run_merge_gate(
                     if ws_path.exists() {
                         let mut vcs_err: Option<String> = None;
                         match vcs_engine {
+                            VcsEngine::Git => match workspace::find_git_root(cards_dir) {
+                                None => vcs_err = Some("git root not found".to_string()),
+                                Some(git_root) => {
+                                    if let Err(e) =
+                                        crate::git_publish::publish(&ws_path, &git_root, &meta.id)
+                                    {
+                                        vcs_err = Some(e);
+                                    }
+                                }
+                            },
                             VcsEngine::GitGt => {
                                 let Some(git_root) = workspace::find_git_root(cards_dir) else {
                                     meta.failure_reason = Some("git_root_not_found".to_string());

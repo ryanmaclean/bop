@@ -206,7 +206,9 @@ pub fn prepare_workspace(
             .and_then(|m| m.workspace_name.clone())
             .unwrap_or_else(|| "workspace".to_string());
         let change_ref = match vcs_engine {
-            VcsEngine::GitGt => find_git_root(cards_dir).and_then(|r| git_head_ref(&r)),
+            VcsEngine::Git | VcsEngine::GitGt => {
+                find_git_root(cards_dir).and_then(|r| git_head_ref(&r))
+            }
             VcsEngine::Jj => jj_head_ref(&ws_path),
         };
         return Ok(Some(WorkspaceInfo {
@@ -217,7 +219,7 @@ pub fn prepare_workspace(
     }
 
     match vcs_engine {
-        VcsEngine::GitGt => {
+        VcsEngine::Git | VcsEngine::GitGt => {
             let Some(git_root) = find_git_root(cards_dir) else {
                 return Ok(None);
             };
