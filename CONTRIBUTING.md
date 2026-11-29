@@ -54,7 +54,6 @@ my-template.card/
 - `cargo fmt` before committing
 - `cargo clippy -- -D warnings` must pass (warnings = errors)
 - All shell scripts: `#!/usr/bin/env nu` (Nushell, MIT licensed)
-- Python scripts (in `scripts/`): Python 3.9+, dd-trace instrumented via `bop_trace.py`
 
 ## Card Symbol Protocol
 
