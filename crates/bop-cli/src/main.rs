@@ -629,7 +629,8 @@ enum PolicyAction {
 
 #[derive(Subcommand, Debug)]
 enum MetaAction {
-    /// Update workflow routing fields in meta.json.
+    /// Update a card's workflow routing, acceptance criteria or provider chain
+    /// (meta.json is rewritten with a fresh checksum).
     Set {
         id: String,
         /// Workflow mode label (for stage routing / skill mapping).
@@ -644,6 +645,21 @@ enum MetaAction {
         /// Clear step index.
         #[arg(long)]
         clear_step_index: bool,
+        /// Replace the acceptance criteria (repeat the flag for several).
+        #[arg(long = "acceptance", value_name = "TEXT")]
+        acceptance: Vec<String>,
+        /// Append an acceptance criterion (repeat the flag for several).
+        #[arg(long = "add-acceptance", value_name = "TEXT")]
+        add_acceptance: Vec<String>,
+        /// Remove all acceptance criteria.
+        #[arg(long)]
+        clear_acceptance: bool,
+        /// Replace the provider chain, in order (e.g. ollama,claude).
+        #[arg(long, value_delimiter = ',', value_name = "PROVIDERS")]
+        provider_chain: Vec<String>,
+        /// Remove the card's provider chain (falls back to the config default).
+        #[arg(long)]
+        clear_provider_chain: bool,
     },
 }
 
@@ -1078,13 +1094,25 @@ async fn main_inner() -> anyhow::Result<()> {
                 step_index,
                 clear_workflow_mode,
                 clear_step_index,
-            } => cards::cmd_meta_set(
+                acceptance,
+                add_acceptance,
+                clear_acceptance,
+                provider_chain,
+                clear_provider_chain,
+            } => cards::cmd_meta_patch(
                 &root,
                 &id,
-                workflow_mode.as_deref(),
-                step_index,
-                clear_workflow_mode,
-                clear_step_index,
+                &cards::MetaPatch {
+                    workflow_mode,
+                    step_index,
+                    clear_workflow_mode,
+                    clear_step_index,
+                    acceptance,
+                    add_acceptance,
+                    clear_acceptance,
+                    provider_chain,
+                    clear_provider_chain,
+                },
             ),
         },
         Command::Policy { action } => match action {

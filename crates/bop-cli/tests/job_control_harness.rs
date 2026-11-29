@@ -107,6 +107,99 @@ fn meta_set_updates_workflow_fields() {
     assert_eq!(meta.get("step_index").and_then(|v| v.as_u64()), Some(3));
 }
 
+fn meta_json(card: &Path) -> serde_json::Value {
+    serde_json::from_str(&fs::read_to_string(card.join("meta.json")).unwrap()).unwrap()
+}
+
+#[test]
+fn meta_set_acceptance_and_provider_chain_keep_the_checksum_valid() {
+    build_jc();
+    let td = tempfile::tempdir().unwrap();
+    let cards = td.path().join(".cards");
+    init_cards(&cards);
+    let card = make_card(&cards, "pending", "m3");
+
+    let set = |args: &[&str]| {
+        Command::new(bop_bin())
+            .args(["--cards-dir", cards.to_str().unwrap(), "meta", "set", "m3"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+
+    let out = set(&[
+        "--acceptance",
+        "cargo test passes",
+        "--acceptance",
+        "no new warnings",
+        "--provider-chain",
+        "ollama,claude",
+    ]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let meta = meta_json(&card);
+    assert_eq!(
+        meta["acceptance_criteria"],
+        serde_json::json!(["cargo test passes", "no new warnings"])
+    );
+    assert_eq!(
+        meta["provider_chain"],
+        serde_json::json!(["ollama", "claude"])
+    );
+    assert!(
+        meta["checksum"].as_str().is_some_and(|c| !c.is_empty()),
+        "meta.json has no checksum after meta set"
+    );
+
+    // Every later read verifies the checksum, so a chain of edits only works
+    // when each write recomputed it correctly.
+    let out = set(&["--add-acceptance", "docs updated"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let meta = meta_json(&card);
+    assert_eq!(meta["acceptance_criteria"].as_array().unwrap().len(), 3);
+
+    let out = set(&["--clear-acceptance", "--clear-provider-chain"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let meta = meta_json(&card);
+    assert!(meta.get("acceptance_criteria").is_none());
+    assert!(meta.get("provider_chain").is_none());
+}
+
+#[test]
+fn meta_set_rejects_conflicting_or_empty_card_settings() {
+    build_jc();
+    let td = tempfile::tempdir().unwrap();
+    let cards = td.path().join(".cards");
+    init_cards(&cards);
+    make_card(&cards, "pending", "m4");
+
+    for args in [
+        vec!["--acceptance", "x", "--clear-acceptance"],
+        vec!["--provider-chain", "mock", "--clear-provider-chain"],
+        vec!["--acceptance", "  "],
+        vec![],
+    ] {
+        let status = Command::new(bop_bin())
+            .args(["--cards-dir", cards.to_str().unwrap(), "meta", "set", "m4"])
+            .args(&args)
+            .output()
+            .unwrap()
+            .status;
+        assert!(!status.success(), "expected failure for {args:?}");
+    }
+}
+
 #[test]
 fn meta_set_clear_workflow_mode_also_clears_step_index() {
     build_jc();
