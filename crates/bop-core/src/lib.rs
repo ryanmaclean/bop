@@ -20,6 +20,12 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+/// True when `s` can be used as a single path component: non-empty, no path
+/// separators or NUL, and not `.` or `..`.
+pub fn is_safe_path_component(s: &str) -> bool {
+    !s.is_empty() && s != "." && s != ".." && !s.contains(&['/', '\\', '\0'][..])
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum BopError {
     #[error("invalid bop: {0}")]
@@ -945,7 +951,7 @@ impl PromptContext {
                     codebase_index = ci;
                 }
             }
-            if stage_instructions.is_empty() {
+            if stage_instructions.is_empty() && is_safe_path_component(&meta.stage) {
                 let stage_file = ancestor.join("stages").join(format!("{}.md", meta.stage));
                 if let Ok(si) = fs::read_to_string(&stage_file) {
                     stage_instructions = si;
@@ -985,6 +991,9 @@ impl PromptContext {
             // card_dir is e.g. .cards/running/my-card.bop — parent.parent = .cards
             if let Some(cards_root) = card_dir.parent().and_then(|p| p.parent()) {
                 for dep_id in &meta.depends_on {
+                    if !is_safe_path_component(dep_id) {
+                        continue;
+                    }
                     for state in ["done", "merged"] {
                         let dep_exact = cards_root.join(state).join(format!("{}.bop", dep_id));
                         let result_path = dep_exact.join("output").join("result.md");
@@ -1859,5 +1868,24 @@ mod tests {
         // read_meta must not fail; the immutable flag is a write-only restriction
         let back = read_meta(dir.path()).expect("read_meta must succeed on immutable meta.json");
         assert_eq!(back.id, "imm-3");
+    }
+}
+
+#[cfg(test)]
+mod safe_component_tests {
+    use super::is_safe_path_component;
+
+    #[test]
+    fn rejects_traversal_and_separators() {
+        for bad in ["", ".", "..", "a/b", "a\\b", "../x", "x\0y"] {
+            assert!(!is_safe_path_component(bad), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn accepts_plain_ids() {
+        for ok in ["card-1", "implement", "a.b", "..x"] {
+            assert!(is_safe_path_component(ok), "{ok:?}");
+        }
     }
 }
