@@ -970,6 +970,11 @@ pub fn spawn_child_cards(cards_dir: &Path, done_card_dir: &Path) {
         .ok()
         .and_then(|m| m.spawn_to)
         .unwrap_or_else(|| "pending".to_string());
+    let dest = if bop_core::is_safe_path_component(&dest) {
+        dest
+    } else {
+        "pending".to_string()
+    };
     let dest_dir = cards_dir.join(&dest);
     let _ = fs::create_dir_all(&dest_dir);
 
