@@ -863,6 +863,9 @@ pub fn build_spec_md(entry: &serde_json::Value, id: &str) -> String {
 /// `spawn_child_cards()` and `cmd_import()`.
 pub fn create_card_from_json(dest_dir: &Path, entry: &serde_json::Value) -> Option<String> {
     let id = entry["id"].as_str()?;
+    if !bop_core::is_safe_path_component(id) {
+        return None;
+    }
     let child_dir = dest_dir.join(format!("{}.bop", id));
     if child_dir.exists() {
         return None; // don't overwrite
